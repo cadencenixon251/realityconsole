@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reality System Console</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #050505;
+    color: #00ff88;
+    font-family: "JetBrains Mono", "Courier New", monospace;
+    height: 100%;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.terminal {
+    width: 90%;
+    max-width: 800px;
+    background: #0b0b0b;
+    padding: 24px;
+    border-radius: 4px;
+    box-shadow:
+        0 0 6px rgba(0,255,136,0.4),
+        0 0 16px rgba(0,255,136,0.35),
+        0 0 32px rgba(0,255,136,0.25);
+    text-shadow:
+        0 0 6px rgba(0,255,136,0.4),
+        0 0 14px rgba(0,255,136,0.35),
+        0 0 28px rgba(0,255,136,0.2);
+    overflow-y: auto;
+    max-height: 90vh;
+}
+
+.terminal {
+    overflow-y: scroll;
+    scrollbar-width: none; /* Firefox */
+}
+.terminal::-webkit-scrollbar {
+    display: none; /* Chrome, Edge, Safari */
+}
+
+.line {
+    margin-bottom: 8px;
+    white-space: pre-wrap;
+    text-align: left;
+}
+
+textarea {
+    width: 100%;
+    background: transparent;
+    border: 1px solid #00ff88;
+    color: #88ffff; /* icy blue input */
+    font-family: inherit;
+    font-size: 14px;
+    padding: 10px;
+    resize: none;
+    outline: none;
+    caret-color: #88ffff; /* caret color */
+    /* glow effect */
+    text-shadow:
+        0 0 6px #88ffff,
+        0 0 12px #88ffff,
+        0 0 18px #88ffff;
+}
+
+textarea::placeholder {
+    color: #88ffff; /* same icy blue */
+    text-shadow: none; /* remove blur from placeholder */
+}
+
+textarea:disabled {
+    opacity: 0.5;
+}
+
+button {
+    margin-top: 14px;
+    padding: 8px 18px;
+    background: transparent;
+    border: 1px solid #00ff88;
+    color: #00ff88;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button:hover {
+    box-shadow: 0 0 18px rgba(0,255,136,0.6);
+}
+
+.glitch {
+    animation: glitch 0.15s steps(2) 6; /* more intense shake */
+}
+
+@keyframes glitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 2px); }
+    40% { transform: translate(2px, -2px); }
+    60% { transform: translate(-2px, -2px); }
+    80% { transform: translate(2px, 2px); }
+    100% { transform: translate(0); }
+}
+
+.cursor {
+    display: none; /* hide original cursor line */
+}
+</style>
+</head>
+
+<body>
+<div class="terminal" id="terminal">
+
+<div id="boot"></div>
+
+<div id="main" style="display:none;">
+<div class="line">REALITY SYSTEM CONSOLE v1.1</div>
+<div class="line">Status: ONLINE</div>
+<div class="line">User: AUTHORIZED</div>
+<div class="line">&nbsp;</div>
+
+<div class="line">
+CURRENT STATE
+-------------
+Timeline: Active
+Causality: Stable
+</div>
+
+<div class="line">
+OPERATION HISTORY
+-----------------
+</div>
+<div id="history"></div>
+
+<div class="line">
+CHANGE REQUEST
+--------------
+Present tense only.
+</div>
+
+<textarea id="request" rows="4" placeholder="Type your operation here..."></textarea>
+<button onclick="execute()">EXECUTE</button>
+
+<div id="output"></div>
+</div>
+
+</div>
+
+<script>
+const terminal = document.getElementById("terminal");
+const boot = document.getElementById("boot");
+const main = document.getElementById("main");
+const textarea = document.getElementById("request");
+const output = document.getElementById("output");
+const history = document.getElementById("history");
+
+let busy = false;
+
+function wait(ms) {
+    return new Promise(res => setTimeout(res, ms));
+}
+
+function scrollBottom() {
+    terminal.scrollTop = terminal.scrollHeight;
+}
+
+function typeLine(text, delay = 35, target = output) {
+    return new Promise(resolve => {
+        const line = document.createElement("div");
+        line.className = "line";
+        target.appendChild(line);
+        let i = 0;
+
+        const interval = setInterval(() => {
+            line.textContent += text[i];
+            i++;
+            scrollBottom();
+            if (i >= text.length) {
+                clearInterval(interval);
+                resolve();
+            }
+        }, delay);
+    });
+}
+
+// BOOT SEQUENCE
+async function bootUp() {
+    const bootLines = [
+        "Initializing system...",
+        "Loading environment...",
+        "Verifying access...",
+        "Reality interface online."
+    ];
+
+    for (let line of bootLines) {
+        const div = document.createElement("div");
+        div.className = "line";
+        boot.appendChild(div);
+        for (let char of line) {
+            div.textContent += char;
+            await wait(30);
+        }
+        await wait(400);
+    }
+
+    await wait(600);
+    boot.style.display = "none";
+    main.style.display = "block";
+    textarea.focus();
+}
+
+bootUp();
+
+// ENTER TO EXECUTE
+textarea.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        execute();
+    }
+});
+
+async function execute() {
+    if (busy) return;
+    if (!textarea.value.trim()) return;
+
+    busy = true;
+    terminal.classList.add("glitch"); // stronger shake
+
+    const entry = document.createElement("div");
+    entry.className = "line";
+    entry.textContent = "> " + textarea.value;
+    entry.style.color = "#88ffff"; // icy blue input
+    history.appendChild(entry);
+
+    textarea.value = "";
+    textarea.disabled = true;
+    output.innerHTML = "";
+
+    await typeLine("Parsing request...");
+    await wait(500);
+    await typeLine("Checking consistency...");
+    await wait(50);
+    await typeLine("Request accepted.");
+    await wait(50);
+    await typeLine("Propagating changes...");
+    await wait(50);
+    await typeLine("Operation complete.");
+    await wait(50);
+    await typeLine("STATUS");
+    await typeLine("------");
+    await typeLine("Change acknowledged.");
+
+    terminal.classList.remove("glitch");
+    textarea.disabled = false;
+    textarea.focus();
+    busy = false;
+}
+</script>
+
+
+
+
+
+<!-- .terminal {
+    overflow-y: auto; /* keep scrolling functional */
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: #00ff88 transparent; /* Firefox */
+}
+
+/* Chrome, Edge, Safari */
+.terminal::-webkit-scrollbar {
+    width: 6px; /* thin scrollbar */
+}
+
+.terminal::-webkit-scrollbar-track {
+    background: transparent; /* track invisible */
+}
+
+.terminal::-webkit-scrollbar-thumb {
+    background-color: #00ff88; /* neon green thumb */
+    border-radius: 3px;
+}
+to add a scrollbar which is neon green basically -->
+
+
+
+
+</body>
+</html>
